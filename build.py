@@ -6,6 +6,7 @@ Usage: build.py prod  <out_dir>   -> files ready to upload to Hostinger (public_
 import json, re, sys, os, shutil, html, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from articles_v2 import ARTICLES as ARTICLES_V2, UPDATED as ARTICLES_UPDATED, SOURCES as ARTICLE_SOURCES
+import promo_page
 from PIL import Image, ImageDraw
 
 MODE, OUT = sys.argv[1], sys.argv[2]
@@ -304,16 +305,16 @@ article .cover img{transform:scale(1.14) translateY(calc(var(--py,0) * 1px));wil
 .hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
 """
 # The home "journal" grid is replaced by cards; drop its old block CSS is harmless.
-SITE_CSS = FONT + CSS + EXTRA_CSS + SUP_CSS
+SITE_CSS = FONT + CSS + EXTRA_CSS + SUP_CSS + promo_page.PROMO_CSS
 
 if PROD:
     open(f'{OUT}/assets/site.css', 'w').write(SITE_CSS)
 
-NAV_ITEMS = [('/#savoir-faire' if PROD else 'index.html#savoir-faire', 'Savoir-faire'), ('/#interlocuteur' if PROD else 'index.html#interlocuteur', 'Interlocuteur unique'), ('/#projet' if PROD else 'index.html#projet', 'Votre projet'),
+NAV_ITEMS = [(url('promo'), 'Promo'), ('/#savoir-faire' if PROD else 'index.html#savoir-faire', 'Savoir-faire'), ('/#interlocuteur' if PROD else 'index.html#interlocuteur', 'Interlocuteur unique'), ('/#projet' if PROD else 'index.html#projet', 'Votre projet'),
              ('/#mini-piscine' if PROD else 'index.html#mini-piscine', 'Mini piscine'), ('/#fournisseurs' if PROD else 'index.html#fournisseurs', 'Fournisseurs'), ('/#avis' if PROD else 'index.html#avis', 'Avis clients'),
              (url('blog-list'), 'Conseils')]
 def nav(home=False, current=None):
-    items = ''.join(f'<li><a href="{("#" + h.split("#")[1]) if home and "#" in h else h}"{" aria-current=page" if t == current else ""}>{t}</a></li>' for h, t in NAV_ITEMS)
+    items = ''.join(f'<li><a href="{("#" + h.split("#")[1]) if home and "#" in h else h}"{" aria-current=page" if t == current else ""}{" class=nav-promo" if t == "Promo" else ""}>{"<i></i>" if t == "Promo" else ""}{t}</a></li>' for h, t in NAV_ITEMS)
     devis = '#contact' if home else ('/#contact' if PROD else 'index.html#contact')
     return f'''<nav class="nav{'' if home else ' solid'}" id="nav" aria-label="Navigation principale">
   <div class="wrap">
@@ -504,6 +505,10 @@ body = f'''{nav()}
 page('terms-and-conditions.html', 'Mentions légales | Artisan Pisciniste', "Mentions légales du site artisan-pisciniste.fr : éditeur ORPES, Olivier Rousseau, Elven (56). Hébergement, propriété intellectuelle, données personnelles.",
      'terms-and-conditions', OG['home'], body, [])
 
+# ---------- promo ----------
+shutil.copy(f'{S}/promo/og-promo.jpg', f'{OUT}/assets/img/og-promo.jpg')
+promo_page.build_promo(dict(OUT=OUT, A=A, url=url, page=page, nav=nav, FOOTER=FOOTER, ORG=ORG, DOMAIN=DOMAIN, PROD=PROD, html=html, Image=Image, S=S))
+
 # ---------- 404 ----------
 body = f'''{nav()}
 <main class="inner-page e404"><div class="wrap"><span class="eyebrow">Erreur 404</span><h1 class="h-l" style="margin:14px 0 18px">Cette page a pris le large.</h1>
@@ -594,7 +599,7 @@ page('index.html', 'Artisan pisciniste dans le Morbihan, à Elven | Olivier Rous
 
 # ---------- server files (prod only) ----------
 if PROD:
-    urls = [('', '1.0')] + [('blog-list', '0.8')] + [(a['slug'], '0.7') for a in articles_sorted] + [('terms-and-conditions', '0.2')]
+    urls = [('', '1.0')] + [('promo', '0.9'), ('blog-list', '0.8')] + [(a['slug'], '0.7') for a in articles_sorted] + [('terms-and-conditions', '0.2')]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
         f'  <url><loc>{DOMAIN}/{s}</loc><lastmod>{TODAY}</lastmod><priority>{p}</priority></url>\n' for s, p in urls) + '</urlset>\n'
     open(f'{OUT}/sitemap.xml', 'w').write(sm)
@@ -603,6 +608,7 @@ if PROD:
     shutil.copy(f'{S}/server/contact.php', f'{OUT}/contact.php')
     shutil.copy(f'{S}/server/mail-template.php', f'{OUT}/mail-template.php')
     shutil.copy(f'{S}/server/crm-db.php', f'{OUT}/crm-db.php')
+    shutil.copy(f'{S}/server/devis-db.php', f'{OUT}/devis-db.php')
     shutil.copy(f'{S}/server/stat.php', f'{OUT}/stat.php')
     shutil.copy(f'{S}/server/google22bfa898030c3548.html', f'{OUT}/google22bfa898030c3548.html')
     shutil.copytree(f'{S}/server/admin', f'{OUT}/admin')

@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Geist;src:url(geist.woff2) format('woff2');font-weight:400 800}
+*{box-sizing:border-box;margin:0}
+body{width:var(--w);height:var(--h);overflow:hidden;font-family:Geist,system-ui,sans-serif;color:#fff;position:relative;
+ background:radial-gradient(70% 45% at 50% 0%,#2c42a6 0%,rgba(27,42,120,0) 75%),radial-gradient(55% 45% at 100% 100%,rgba(70,201,230,.45),transparent 70%),radial-gradient(40% 35% at 0% 80%,rgba(79,112,255,.35),transparent 70%),#050a1f}
+body::before{content:"";position:absolute;inset:-10%;opacity:.13;background:repeating-radial-gradient(circle at 20% 115%,transparent 0 30px,rgba(255,255,255,.6) 31px 32px,transparent 33px 64px)}
+.top{position:absolute;display:flex;align-items:center;gap:16px}
+.top img{width:84px;height:84px}
+.top b{font-size:30px;letter-spacing:-.01em;display:block}
+.top span{font-size:20px;color:#a3adc9}
+.pill{display:inline-flex;align-items:center;gap:12px;background:#ff5a36;color:#fff;font-weight:700;letter-spacing:.04em;border-radius:999px;box-shadow:0 10px 30px -8px rgba(255,90,54,.7)}
+.pill i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.3)}
+h1{font-weight:800;letter-spacing:-.045em;line-height:.9}
+h1 em{font-style:normal;background:linear-gradient(100deg,#8be8f7,#5a7bff 55%,#c3ceff);-webkit-background-clip:text;background-clip:text;color:transparent;display:block}
+.sub{color:#d6dcf2}
+.grid{display:grid;gap:18px}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(233,238,247,.96));border-radius:26px;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.card .im{min-height:0;height:100%;padding:16px 16px 6px;overflow:hidden}
+.card .im img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 16px rgba(5,10,31,.25))}
+.card .im.photo{padding:0}.card .im.photo img{width:100%;height:100%;object-fit:cover;filter:none}
+.card p{color:#0c1222;font-weight:700;letter-spacing:-.01em;padding:0 18px 16px;line-height:1.15}
+.card p small{display:block;font-weight:500;color:#3b5cf0;letter-spacing:.02em}
+.foot{position:absolute;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.cta{background:#4f70ff;border-radius:24px;padding:20px 26px;box-shadow:0 20px 40px -14px rgba(79,112,255,.8)}
+.cta small{display:block;font-size:20px;color:#dfe5ff;font-weight:500}
+.cta b{font-size:34px;letter-spacing:-.02em}
+.tel{text-align:right}.tel small{display:block;font-size:20px;color:#a3adc9}.tel b{font-size:36px;letter-spacing:-.01em}
+.fine{position:absolute;color:#8f9ab8;line-height:1.35}
+/* --- portrait Facebook 1080x1350 --- */
+.fb{--w:1080px;--h:1350px}
+.fb .top{left:64px;top:56px}
+.fb .pill{position:absolute;right:64px;top:74px;font-size:22px;padding:14px 24px}
+.fb h1{position:absolute;left:64px;top:200px;font-size:150px}
+.fb .sub{position:absolute;left:68px;top:480px;font-size:34px}
+.fb .grid{position:absolute;left:64px;right:64px;top:556px;height:540px;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.fb .card p{font-size:25px}.fb .card p small{font-size:17px;margin-bottom:2px}
+.fb .foot{left:64px;right:64px;top:1128px}
+.fb .fine{left:64px;right:64px;top:1262px;font-size:17px}
+/* --- aperçu de lien 1200x630 --- */
+.og{--w:1200px;--h:630px}
+.og .top{left:56px;top:44px}.og .top img{width:64px;height:64px}.og .top b{font-size:24px}.og .top span{font-size:16px}
+.og .pill{position:absolute;left:56px;top:150px;font-size:18px;padding:10px 18px}
+.og h1{position:absolute;left:56px;top:216px;font-size:80px}
+.og .sub{position:absolute;left:58px;top:410px;font-size:24px;max-width:500px}
+.og .grid{position:absolute;right:48px;top:48px;width:540px;height:534px;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:14px}
+.og .card p{font-size:19px;padding:0 14px 12px}.og .card p small{font-size:13px}
+.og .url{position:absolute;left:56px;top:520px;font-size:26px;font-weight:700}
+.og .url span{color:#8be8f7}
+</style></head>
+<body class="MODE">
+<div class="top"><img src="logo.png"><div><b>Artisan Pisciniste</b><span>Elven · Morbihan</span></div></div>
+<div class="pill"><i></i>JUSQU'AU 31 DÉCEMBRE</div>
+<h1>Pack Confort<em>offert.</em></h1>
+<p class="sub">pour l'achat de votre piscine coque*</p>
+<div class="grid">
+ <div class="card"><div class="im"><img src="p-electro.png"></div><p><small>Traitement au sel</small>Électrolyseur Véga Salt</p></div>
+ <div class="card"><div class="im"><img src="p-regul.png"></div><p><small>pH automatique</small>Régulateur pH Véga 3</p></div>
+ <div class="card"><div class="im photo"><img src="p-bache.jpg"></div><p style="padding-top:10px"><small>Sécurité NF P90-308</small>Bâche à barres Luxe</p></div>
+ <div class="card"><div class="im"><img src="p-robot.png"></div><p><small>Nettoyage sans fil</small>Robot Aiper Scuba N1</p></div>
+</div>
+<div class="foot fbonly"><div class="cta"><small>Réservez votre visite sur</small><b>artisan-pisciniste.fr/promo</b></div><div class="tel"><small>ou appelez Olivier</small><b>06 52 08 92 19</b></div></div>
+<p class="fine fbonly">*Pour l'achat d'une piscine coque de notre gamme fabriquée en France, hors modèles Palma, Tanna, Palaos, Wallis, Mahé et Minorque, commandée avant le 31/12/2026 et livrée avant le 31/03/2027.</p>
+<p class="url ogonly">artisan-pisciniste.fr<span>/promo</span></p>
+</body></html>

@@ -4,9 +4,11 @@
  * /admin/?id=12      fiche d'une demande
  * /admin/?new=1      ajouter une demande à la main
  * /admin/?export=1   export CSV (Excel)
+ * /admin/devis.php   devis dictés (DevisVoice)
  * Mot de passe oublié : voir le README du dépôt. */
 declare(strict_types=1);
 require dirname(__DIR__) . '/crm-db.php';
+require dirname(__DIR__) . '/devis-db.php';
 require dirname(__DIR__) . '/mail-template.php';
 $CFG = is_file(dirname(__DIR__) . '/contact-config.php') ? require dirname(__DIR__) . '/contact-config.php' : [];
 const OLIVIER = 'olivier@artisan-pisciniste.fr';
@@ -182,11 +184,11 @@ function layout(string $title, string $body): void { ?>
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title><?= h($title) ?> · CRM Artisan Pisciniste</title>
-<link rel="icon" href="/assets/img/favicon-48.png"><link rel="stylesheet" href="admin.css?v=1"></head>
+<link rel="icon" href="/assets/img/favicon-48.png"><link rel="stylesheet" href="admin.css?v=2"></head>
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="./"><img src="/assets/img/logo.png" alt="" width="30" height="30"><span>CRM <b>Artisan Pisciniste</b></span></a>
-  <?php if (!empty($_SESSION['ok'])): ?><nav><a href="./" class="tab<?= isset($_GET['stats']) ? '' : ' on' ?>">Demandes</a><a href="./?stats=1" class="tab<?= isset($_GET['stats']) ? ' on' : '' ?>">Trafic</a><a href="./?new=1" class="btn btn-brand" aria-label="Nouvelle demande">+<span class="lbl"> Nouvelle</span></a><a href="./?logout=1" class="link">Déconnexion</a></nav><?php endif; ?>
+  <?php if (!empty($_SESSION['ok'])): ?><nav><a href="./" class="tab<?= isset($_GET['stats']) ? '' : ' on' ?>">Demandes</a><a href="devis.php" class="tab">Devis</a><a href="./?stats=1" class="tab<?= isset($_GET['stats']) ? ' on' : '' ?>">Trafic</a><a href="./?new=1" class="btn btn-brand" aria-label="Nouvelle demande">+<span class="lbl"> Nouvelle</span></a><a href="./?logout=1" class="link">Déconnexion</a></nav><?php endif; ?>
 </div></header>
 <main class="wrap"><?php if ($m = flash()): ?><p class="flash"><?= h($m) ?></p><?php endif; ?><?= $body ?></main>
 </body></html>
@@ -302,12 +304,26 @@ function page_form(?array $d): void {
           <p class="muted"><?= badge($d['statut']) ?> Réf. <code><?= h($d['ref']) ?></code> · reçue le <?= h(fr_date($d['created_at'])) ?> · <?= $d['source'] === 'site' ? 'formulaire du site' : 'ajoutée à la main' ?></p></div>
         <div class="actions">
           <?php if ($d['tel']): ?><a class="btn btn-brand" href="tel:<?= h(tel_href($d['tel'])) ?>">Appeler</a><?php endif; ?>
+          <a class="btn" href="devis.php?demande=<?= (int)$d['id'] ?>">Créer un devis</a>
           <?php if ($d['email']): ?><a class="btn" href="#repondre">Répondre</a><?php endif; ?>
         </div>
       </div>
     <?php endif; ?>
 
-    <form method="post" class="grid">
+    <?php if ($isNew): ?>
+    <section class="card dictee" id="dictee">
+      <div class="dictee-head"><h2>Dicter la demande</h2>
+        <span class="muted small" id="dt-hint">Dites tout d'un trait : nom, téléphone, commune, projet. Claude remplit la fiche, vous vérifiez.</span></div>
+      <textarea id="dt-text" rows="4" placeholder="Ex. « Madame Sophie Martin, 06 12 34 56 78, à Theix. Elle veut une mini piscine avec volet, travaux au printemps. Disponible le samedi matin. »"></textarea>
+      <div class="dictee-actions">
+        <button type="button" class="btn" id="dt-mic" hidden>Dicter au micro</button>
+        <button type="button" class="btn btn-brand" id="dt-go">Remplir la fiche</button>
+        <span class="muted small" id="dt-msg" role="status"></span>
+      </div>
+    </section>
+    <?php endif; ?>
+
+    <form method="post" class="grid" id="f-demande">
       <input type="hidden" name="csrf" value="<?= h(csrf()) ?>"><input type="hidden" name="action" value="<?= $isNew ? 'create' : 'save' ?>"><input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
       <section class="card">
         <h2>Client et projet</h2>
@@ -336,7 +352,52 @@ function page_form(?array $d): void {
       <div class="savebar full"><button class="btn btn-brand"><?= $isNew ? 'Ajouter la demande' : 'Enregistrer' ?></button></div>
     </form>
 
-    <?php if (!$isNew): ?>
+    <?php if ($isNew): ?>
+    <script>
+    (()=>{const $=id=>document.getElementById(id),ta=$('dt-text'),mic=$('dt-mic'),go=$('dt-go'),msg=$('dt-msg'),f=$('f-demande');if(!ta||!f)return;
+      const CSRF=<?= json_encode(csrf()) ?>;
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+      if(SR){mic.hidden=false}else{$('dt-hint').textContent="Dictez avec le micro du clavier (téléphone : touche micro · Windows : Win + H · Mac : Fn Fn), puis « Remplir la fiche »."}
+      mic.addEventListener('click',()=>{
+        if(rec){rec.stop();return}
+        const base=ta.value.trim()?ta.value.trimEnd()+' ':'';let fin='';
+        rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=true;
+        rec.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i]?.[0]?.transcript??'';if(e.results[i].isFinal)fin+=t;else tmp+=t}ta.value=(base+fin+tmp).replace(/\s+/g,' ')};
+        rec.onerror=e=>{msg.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Micro refusé : autorisez-le dans les réglages du navigateur.':e.error==='no-speech'?'Aucune parole détectée.':'Dictée interrompue.'};
+        rec.onend=()=>{rec=null;mic.textContent='Dicter au micro';mic.classList.remove('rec')};
+        try{rec.start();mic.textContent='Arrêter la dictée';mic.classList.add('rec');msg.textContent='Je vous écoute…'}catch{rec=null;msg.textContent="Le micro n'a pas pu démarrer."}
+      });
+      const put=(name,v)=>{const el=f.elements[name];if(!el||!v)return;
+        if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===v||o.text===v))el.add(new Option(v,v),0);
+        el.value=v;el.classList.add('filled');setTimeout(()=>el.classList.remove('filled'),1600)};
+      go.addEventListener('click',async()=>{
+        if(rec)rec.stop();
+        const text=ta.value.trim();if(!text){msg.textContent="Dictez ou tapez d'abord la demande.";ta.focus();return}
+        go.disabled=true;msg.textContent='Claude remplit la fiche…';
+        try{
+          const res=await fetch('devis.php?api=lead',{method:'POST',headers:{'content-type':'application/json','x-csrf':CSRF},body:JSON.stringify({transcript:text})});
+          const r=await res.json().catch(()=>({error:'Réponse illisible du serveur.'}));
+          if(!res.ok)throw new Error(r.error||'Analyse impossible.');
+          ['nom','tel','email','commune','type','message'].forEach(k=>put(k,String(r[k]??'').trim()));
+          msg.textContent='Fiche remplie : vérifiez puis « Ajouter la demande ».';f.elements.nom.focus();
+        }catch(e){
+          if(!f.elements.message.value.trim())put('message',text);
+          msg.textContent=(e.message||'Analyse impossible.')+' Le texte dicté a été placé dans « Message du client ».';
+        }finally{go.disabled=false}
+      });
+    })();
+    </script>
+    <?php endif; ?>
+    <?php if (!$isNew):
+      $dv = devis_db()->prepare('SELECT id, numero, statut, titre, total_ttc, updated_at FROM devis WHERE demande_id = ? ORDER BY created_at DESC'); $dv->execute([$d['id']]); $dvs = $dv->fetchAll(); ?>
+    <section class="card" id="devis">
+      <h2>Devis</h2>
+      <?php if (!$dvs): ?><p class="muted">Aucun devis pour ce client. <a href="devis.php?demande=<?= (int)$d['id'] ?>">Préparer un devis</a> par la dictée ou depuis le catalogue.</p>
+      <?php else: ?><table class="mini"><thead><tr><th>N°</th><th>Objet</th><th>Statut</th><th class="num">TTC</th></tr></thead><tbody>
+        <?php foreach ($dvs as $x): ?><tr onclick="location.href='devis.php#devis-<?= (int)$x['id'] ?>'"><td><a href="devis.php#devis-<?= (int)$x['id'] ?>"><code><?= h($x['numero']) ?></code></a></td><td><?= h($x['titre']) ?></td><td><?= h(DEVIS_STATUTS[$x['statut']] ?? $x['statut']) ?></td><td class="num"><?= h(number_format((float)$x['total_ttc'], 2, ',', "\u{202F}")) ?>&nbsp;€</td></tr><?php endforeach; ?>
+      </tbody></table><?php endif; ?>
+    </section>
+
     <section class="card" id="repondre">
       <h2>Répondre au client</h2>
       <?php if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL)): ?>
